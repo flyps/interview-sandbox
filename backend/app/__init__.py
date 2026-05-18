@@ -1,0 +1,1 @@
+"""Hivemind recruitment sandbox backend."""
