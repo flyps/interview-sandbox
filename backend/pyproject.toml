@@ -16,7 +16,22 @@ dependencies = [
   "anthropic>=0.101.0",
 ]
 
+[dependency-groups]
+dev = [
+  "ruff>=0.15.13",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"

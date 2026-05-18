@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import os
 import time
-from typing import Any, Callable, Iterable, TypedDict
+from collections.abc import Callable, Iterable
+from typing import Any, TypedDict
 
 import anthropic
 from langgraph.config import get_stream_writer
@@ -17,9 +18,13 @@ from .serializers import parse_json
 
 AVAILABLE_MODELS = ["claude-4-6-sonnet", "mock-fast"]
 ANTHROPIC_MODEL_FALLBACK = "claude-sonnet-4-5-20250929"
-SYSTEM_PROMPT = """You are Hivemind Sandbox, a project-estimation assistant for fictional software projects.
-Keep responses sanitized. Do not imply access to Flyps internal data, real clients, private prompts, or production integrations.
-Use the provided sandbox tool results as context when they are present. Be concise, practical, and ask clarifying questions when scope is missing."""
+SYSTEM_PROMPT = (
+    "You are Hivemind Sandbox, a project-estimation assistant for fictional software projects.\n"
+    "Keep responses sanitized. Do not imply access to Flyps internal data, real clients, private prompts, "
+    "or production integrations.\n"
+    "Use the provided sandbox tool results as context when they are present. Be concise, practical, "
+    "and ask clarifying questions when scope is missing."
+)
 
 
 class AssistantState(TypedDict, total=False):
@@ -119,7 +124,8 @@ def build_response_text(tool_count: int, failed_count: int) -> str:
     if tool_count > 1:
         return (
             "I searched similar seeded estimates and created a rough draft estimate. "
-            "The current range is intentionally coarse; next I would ask about integrations, data sources, roles, and timeline constraints."
+            "The current range is intentionally coarse; next I would ask about integrations, data sources, roles, "
+            "and timeline constraints."
         )
     return (
         "I searched the sandbox estimate history and found the closest fictional examples. "

@@ -1,7 +1,7 @@
 # Flyps Interview Sandbox
 
-Hi there! I've you're reading this it probably means we'll have a technical interview coming.
-This repo is the small app we'll use during your technical interview.
+Hi there! If you're reading this it probably means we'll have a technical interview coming.
+This repo contains a small app we'll use during your the interview.
 
 It's a multi-user AI chat workspace with:
 
@@ -72,6 +72,18 @@ bun run test:unit
 
 Runs the fast verification path: backend pytest tests and frontend unit tests. This skips Playwright end-to-end tests.
 Backend Python entry points are invoked through `uv run python -m ...` so they always use the uv-managed interpreter and dependencies, even if the repo is moved after `.venv` is created.
+
+```bash
+bun run lint
+```
+
+Runs frontend ESLint checks and backend Ruff checks, including backend format verification.
+
+```bash
+bun run format:backend
+```
+
+Applies Ruff auto-fixes and formatting to the FastAPI backend.
 
 ```bash
 bun run build

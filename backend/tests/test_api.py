@@ -1,12 +1,11 @@
 import json
 
+from conftest import login
 from sqlalchemy import select
 
+from app.assistant import set_anthropic_client_factory
 from app.db import Chat, Estimate, EstimateLineItem, Message, ToolCall, session_scope
 from app.estimate_tools import history_search, recompute_estimate_totals
-from app.assistant import set_anthropic_client_factory
-
-from conftest import login
 
 
 class FakeAnthropicStream:
@@ -47,6 +46,7 @@ def test_personal_chat_cannot_be_read_by_another_user(client):
     chat = alice_client.post("/chats", json={"scope": "personal", "title": "Private"}).json()
 
     from fastapi.testclient import TestClient
+
     from app.main import app
 
     bob_client = TestClient(app)
@@ -57,12 +57,16 @@ def test_personal_chat_cannot_be_read_by_another_user(client):
 
 def test_project_visibility_rules(client):
     from fastapi.testclient import TestClient
+
     from app.main import app
 
     alice_client = client
     login(alice_client, "alice@example.test")
     project = alice_client.post("/projects", json={"name": "Shared", "description": "Test"}).json()
-    chat = alice_client.post("/chats", json={"scope": "project", "project_id": project["id"], "title": "Shared chat"}).json()
+    chat = alice_client.post(
+        "/chats",
+        json={"scope": "project", "project_id": project["id"], "title": "Shared chat"},
+    ).json()
     alice_client.post(f"/projects/{project['id']}/members", json={"email": "bob@example.test"})
 
     bob_client = TestClient(app)
@@ -125,9 +129,7 @@ def test_stream_persists_user_assistant_and_tools(client):
     assert messages[1]["status"] == "complete"
     assert len(messages[1]["tool_calls"]) >= 2
     first_message_event = next(
-        line.removeprefix("data: ")
-        for line in body.splitlines()
-        if line.startswith("data: ") and '"message"' in line
+        line.removeprefix("data: ") for line in body.splitlines() if line.startswith("data: ") and '"message"' in line
     )
     assert "T" in json.loads(first_message_event)["message"]["created_at"]
 
@@ -145,7 +147,9 @@ def test_delete_chat_removes_messages_tools_and_estimates(client):
     persisted_messages = client.get(f"/chats/{chat['id']}/messages").json()
     tool_call_ids = [call["id"] for message in persisted_messages for call in message["tool_calls"]]
     with session_scope() as session:
-        estimate_ids = [estimate.id for estimate in session.scalars(select(Estimate).where(Estimate.chat_id == chat["id"])).all()]
+        estimate_ids = [
+            estimate.id for estimate in session.scalars(select(Estimate).where(Estimate.chat_id == chat["id"])).all()
+        ]
 
     assert client.delete(f"/chats/{chat['id']}").status_code == 200
     assert client.get(f"/chats/{chat['id']}").status_code == 404
@@ -154,7 +158,9 @@ def test_delete_chat_removes_messages_tools_and_estimates(client):
         assert session.get(Chat, chat["id"]) is None
         assert session.scalars(select(Message).where(Message.chat_id == chat["id"])).all() == []
         assert session.scalars(select(Estimate).where(Estimate.chat_id == chat["id"])).all() == []
-        assert session.scalars(select(EstimateLineItem).where(EstimateLineItem.estimate_id.in_(estimate_ids))).all() == []
+        assert (
+            session.scalars(select(EstimateLineItem).where(EstimateLineItem.estimate_id.in_(estimate_ids))).all() == []
+        )
         for tool_call_id in tool_call_ids:
             assert session.get(ToolCall, tool_call_id) is None
 

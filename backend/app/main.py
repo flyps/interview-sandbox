@@ -17,8 +17,6 @@ from .assistant import ASSISTANT_GRAPH, AVAILABLE_MODELS, build_langgraph_smoke_
 from .auth import clear_session_cookie, current_user, get_or_create_user, set_session_cookie
 from .db import (
     Chat,
-    Estimate,
-    EstimateLineItem,
     Message,
     Project,
     ProjectMember,
@@ -166,7 +164,9 @@ def remove_member(
     project = require_project_owner(session, project_id, user)
     if user_id == project.owner_user_id:
         raise HTTPException(status_code=400, detail="Project owner cannot be removed")
-    session.execute(delete(ProjectMember).where(ProjectMember.project_id == project.id, ProjectMember.user_id == user_id))
+    session.execute(
+        delete(ProjectMember).where(ProjectMember.project_id == project.id, ProjectMember.user_id == user_id)
+    )
     session.flush()
     return project_out(session, project)
 
@@ -218,19 +218,6 @@ def update_chat(
         chat.updated_at = utcnow()
     session.flush()
     return chat_out(chat)
-
-
-@app.delete("/chats/{chat_id}")
-def delete_chat(chat_id: str, session: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, str]:
-    chat = require_chat_access(session, chat_id, user)
-    estimate_ids = select(Estimate.id).where(Estimate.chat_id == chat.id)
-    message_ids = select(Message.id).where(Message.chat_id == chat.id)
-    session.execute(delete(EstimateLineItem).where(EstimateLineItem.estimate_id.in_(estimate_ids)))
-    session.execute(delete(Estimate).where(Estimate.chat_id == chat.id))
-    session.execute(delete(ToolCall).where(ToolCall.message_id.in_(message_ids)))
-    session.execute(delete(Message).where(Message.chat_id == chat.id))
-    session.delete(chat)
-    return {"status": "deleted"}
 
 
 @app.get("/chats/{chat_id}/messages")
@@ -315,7 +302,10 @@ def stream_message(chat_id: str, payload: MessageCreate, user: User = Depends(cu
                 elif mode == "custom" and event.get("kind") == "chunk":
                     assistant_message.content = event["content"]
                     session.flush()
-                    yield stream_event("chunk", {"message_id": assistant_message.id, "content": assistant_message.content})
+                    yield stream_event(
+                        "chunk",
+                        {"message_id": assistant_message.id, "content": assistant_message.content},
+                    )
                 elif mode == "updates":
                     for update in event.values():
                         if isinstance(update, dict):
@@ -347,5 +337,7 @@ def get_tool_calls(
     if not message:
         raise HTTPException(status_code=404, detail="Message not found")
     require_chat_access(session, message.chat_id, user)
-    calls = session.scalars(select(ToolCall).where(ToolCall.message_id == message_id).order_by(ToolCall.created_at)).all()
+    calls = session.scalars(
+        select(ToolCall).where(ToolCall.message_id == message_id).order_by(ToolCall.created_at)
+    ).all()
     return [tool_call_out(call) for call in calls]
